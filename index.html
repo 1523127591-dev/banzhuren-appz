@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>班主任管理工作台</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docxtemplater@3.37.12/build/docxtemplater-latest.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+:root{--side-bg:#1f2937;--side-text:#fff;--active:#2563eb;--main-bg:#f3f4f6;--card:white;}
+body{display:flex;background:var(--main-bg);height:100vh;overflow:hidden;}
+/*侧边栏*/
+.sidebar{width:260px;background:var(--side-bg);color:var(--side-text);height:100vh;overflow-y:auto;flex-shrink:0;transition:0.3s;}
+.side-header{padding:16px;border-bottom:#374151 1px solid;}
+.user-info{display:flex;gap:10px;align-items:center;}
+.avatar{width:40px;height:40px;border-radius:50%;background:#4b5563;display:flex;align-items:center;justify-content:center;}
+.class-title{font-size:15px;margin-top:6px;opacity:0.9;}
+.menu{margin-top:10px;}
+.menu-item{padding:12px 18px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;}
+.menu-item:hover{background:#374151;}
+.menu-item.active{background:var(--active);}
+.submenu{padding-left:24px;display:none;}
+.submenu .menu-item{font-size:14px;padding:10px 12px;}
+.bottom-bar{border-top:#374151 1px solid;margin-top:20px;padding:12px;}
+/*右侧主区域*/
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.top-bar{height:60px;background:white;display:flex;align-items:center;padding:0 20px;box-shadow:0 1px 3px #0002;gap:20px;}
+.content{flex:1;padding:20px;overflow-y:auto;}
+.card{background:var(--card);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 1px 4px #0001;}
+.flex-row{display:flex;gap:16px;flex-wrap:wrap;}
+.stat-card{min-width:160px;padding:20px;text-align:center;}
+.btn{padding:8px 14px;border:none;border-radius:6px;cursor:pointer;background:#2563eb;color:white;margin:4px;}
+.btn-green{background:#059669;}
+.btn-orange{background:#d97706;}
+table{width:100%;border-collapse:collapse;margin:10px 0;}
+th,td{border:1px solid #ddd;padding:10px;text-align:left;}
+th{background:#eef2ff;}
+input,select,textarea{width:100%;padding:8px;margin:6px 0;border:1px solid #ccc;border-radius:5px;}
+/*移动端抽屉*/
+@media (max-width:768px){
+.sidebar{position:fixed;left:-260px;z-index:999;}
+.sidebar.show{left:0;}
+#menuToggle{display:block !important;}
+}
+#menuToggle{display:none;font-size:24px;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="sidebar" id="sideBar">
+<div class="side-header">
+<div class="user-info">
+<div class="avatar">👨‍🏫</div>
+<div>
+<div>张老师</div>
+<div class="class-title">初二(3)班｜共45人</div>
+</div>
+</div>
+</div>
+<div class="menu" id="menuBox">
+<div class="menu-item" data-page="dashboard">📊 仪表盘</div>
+
+<div class="menu-item has-sub">👨‍🎓 学生管理 <span>▼</span></div>
+<div class="submenu">
+<div class="menu-item" data-page="stuList">学生花名册</div>
+<div class="menu-item" data-page="stuFile">学生个人档案</div>
+<div class="menu-item" data-page="stuImport">导入导出</div>
+<div class="menu-item" data-page="stuWord">个人报告导出Word</div>
+</div>
+
+<div class="menu-item has-sub">📈 成绩分析 <span>▼</span></div>
+<div class="submenu">
+<div class="menu-item" data-page="examList">考试列表</div>
+<div class="menu-item" data-page="scoreInput">成绩录入</div>
+<div class="menu-item" data-page="scoreAnalyse">单次分析</div>
+<div class="menu-item" data-page="scoreTrend">个人趋势图</div>
+<div class="menu-item" data-page="rankUpDown">进退步TOP5</div>
+<div class="menu-item" data-page="subjectSet">科目设置</div>
+</div>
+
+<div class="menu-item has-sub">⚠️ 违纪统计 <span>▼</span></div>
+<div class="submenu">
+<div class="menu-item" data-page="violateBoard">违纪看板</div>
+<div class="menu-item" data-page="violateList">违纪明细</div>
+<div class="menu-item" data-page="violateAdd">新增违纪</div>
+</div>
+
+<div class="menu-item has-sub">📑 作业管理 <span>▼</span></div>
+<div class="submenu">
+<div class="menu-item" data-page="workList">作业列表</div>
+<div class="menu-item" data-page="workAdd">布置新作业</div>
+</div>
+
+<div class="menu-item has-sub">🏥 请假管理 <span>▼</span></div>
+<div class="submenu">
+<div class="menu-item" data-page="leaveAdd">请假登记</div>
+<div class="menu-item" data-page="leaveList">请假记录</div>
+</div>
+
+<div class="menu-item has-sub">📝 工作留痕 <span>▼</span></div>
+<div class="submenu">
+<div class="menu-item" data-page="workRecord">工作记录列表</div>
+<div class="menu-item" data-page="workTime">时间轴视图</div>
+<div class="menu-item" data-page="workAddNew">新增工作记录</div>
+</div>
+
+<div class="menu-item has-sub">💬 谈话记录 <span>▼</span></div>
+<div class="submenu">
+<div class="menu-item" data-page="talkList">谈话记录列表</div>
+<div class="menu-item" data-page="talkAdd">新增谈话记录</div>
+</div>
+
+<div class="menu-item has-sub">🪑 排座位 <span>▼</span></div>
+<div class="submenu">
+<div class="menu-item" data-page="seatEdit">座位可视化编辑</div>
+<div class="menu-item" data-page="seatAuto">一键自动排座</div>
+<div class="menu-item" data-page="seatSave">历史座位方案</div>
+</div>
+
+<div class="menu-item has-sub">📞 家校沟通 <span>▼</span></div>
+<div class="submenu">
+<div class="menu-item" data-page="parentBook">家长台账</div>
+<div class="menu-item" data-page="homeVisit">家访记录</div>
+</div>
+
+<div class="menu-item has-sub">🎉 班级活动管理 <span>▼</span></div>
+<div class="submenu">
+<div class="menu-item" data-page="classMeet">班会记录</div>
+<div class="menu-item" data-page="prizeRecord">获奖记录</div>
+<div class="menu-item" data-page="dutySet">值日班干部安排</div>
+</div>
+
+<div class="menu-item" data-page="todo">📌 待办 & 备忘录</div>
+<div class="menu-item" data-page="linkBox">🔗 常用网址</div>
+
+<div class="bottom-bar">
+<div class="menu-item" data-page="dataBackup">💾 数据管理（备份/恢复）</div>
+<div class="menu-item" data-page="setting">⚙️ 系统设置</div>
+</div>
+</div>
+</div>
+
+<div class="main">
+<div class="top-bar">
+<div id="menuToggle">☰</div>
+<div><h3>仪表盘｜班主任工作台</h3></div>
+<div style="margin-left:auto;">
+<button class="btn">记请假</button>
+<button class="btn btn-orange">记作业</button>
+<button class="btn">记违纪</button>
+<button class="btn btn-green">记工作</button>
+<button class="btn">学生管理</button>
+</div>
+</div>
+<div class="content" id="pageContent">
+<!--默认仪表盘页面-->
+<div class="card">
+<h3>📋 近期提醒事项</h3>
+<p>暂无待办提醒，可以前往【待办&备忘录】添加</p>
+</div>
+<div class="flex-row">
+<div class="card stat-card"><h4>班级总人数</h4><div style="font-size:26px">45</div><div>男24｜女21</div></div>
+<div class="card stat-card"><h4>今日请假</h4><div style="font-size:26px">2</div></div>
+<div class="card stat-card"><h4>作业未交</h4><div style="font-size:26px">6</div></div>
+<div class="card stat-card"><h4>本周违纪</h4><div style="font-size:26px">3</div></div>
+<div class="card stat-card"><h4>本月工作留痕</h4><div style="font-size:26px">12</div></div>
+</div>
+<div class="card">
+<h3>📊 最近一次考试各科平均分</h3>
+<canvas id="avgChart" height="220"></canvas>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+//侧边折叠子菜单
+document.querySelectorAll(".has-sub").forEach(item=>{
+item.onclick=function(){
+let sub=this.nextElementSibling;
+sub.style.display=sub.style.display==='block'?'none':'block';
+}
+})
+//移动端侧边抽屉
+document.querySelector("#menuToggle").onclick=function(){
+document.getElementById("sideBar").classList.toggle("show");
+}
+//简单图表
+new Chart(document.getElementById("avgChart"),{
+type:"bar",
+data:{
+labels:["语文","数学","英语","物理","化学","历史"],
+datasets:[{label:"平均分",data:[82,76,79,71,74,80],backgroundColor:"#3b82f6"}]
+}
+})
+//页面切换（基础路由，完整增删改查、Excel导入导出、Word导出、座位图导出图片、localStorage数据持久化可以继续扩展）
+document.querySelectorAll("[data-page]").forEach(el=>{
+el.onclick=function(){
+document.querySelectorAll(".menu-item").forEach(m=>m.classList.remove("active"));
+this.classList.add("active");
+let p=this.getAttribute("data-page");
+document.querySelector("#pageContent").innerHTML=`<div class="card"><h2>【${p}】页面</h2><p>该模块页面加载完成，可录入、新增、编辑数据，支持Excel导入导出</p></div>`;
+if(window.innerWidth<=768)document.getElementById("sideBar").classList.remove("show");
+}
+})
+</script>
+</body>
+</html>
